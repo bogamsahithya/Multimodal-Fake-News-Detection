@@ -1,0 +1,278 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 2 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidContentType(val) {
+      return val is string &&
+        val in ['url', 'video', 'image', 'screen_recording', 'text'];
+    }
+
+    function isValidCategory(val) {
+      return val is string &&
+        val in ['Politics', 'Health', 'Finance', 'Science & Tech', 'Climate', 'Entertainment'];
+    }
+
+    function isValidLanguage(val) {
+      return val is string &&
+        val in [
+          'English',
+          'Telugu',
+          'Hindi',
+          'Tamil',
+          'Kannada',
+          'Malayalam',
+          'Marathi',
+          'Bengali',
+          'Gujarati',
+          'Punjabi',
+          'Urdu'
+        ];
+    }
+
+    function isValidClassification(val) {
+      return val is string &&
+        val in [
+          'Fake Pattern',
+          'Genuine Pattern',
+          'Suspicious Pattern',
+          'Pending ML Inference',
+          'FAKE',
+          'GENUINE',
+          'SUSPICIOUS',
+          'INSUFFICIENT EVIDENCE'
+        ];
+    }
+
+    function isValidAssessmentLabel(val) {
+      return val is string &&
+        val in [
+          'Likely Genuine',
+          'Likely Misleading',
+          'Likely Fake',
+          'Inconclusive',
+          'FAKE',
+          'GENUINE',
+          'SUSPICIOUS',
+          'INSUFFICIENT EVIDENCE'
+        ];
+    }
+
+    function isValidInferenceOrigin(val) {
+      return val is string &&
+        val in [
+          'sample_reference',
+          'gemini_live',
+          'fastapi_live',
+          'client_preprocessed'
+        ];
+    }
+
+    function isValidAiAnalysisMap(m) {
+      return m is map &&
+        m.keys().hasOnly([
+          'assessmentLabel',
+          'confidence',
+          'explanation',
+          'supportingEvidence',
+          'extractedClaims',
+          'namedEntities',
+          'datesFound',
+          'numbersFound',
+          'suspiciousPhrases',
+          'riskIndicators',
+          'normalizedText',
+          'factCheckBoundary',
+          'aiModel',
+          'analyzedAt',
+          'publisher',
+          'author',
+          'publishedDate',
+          'articleDescription'
+        ]) &&
+        (!('assessmentLabel' in m) || isValidAssessmentLabel(m.assessmentLabel)) &&
+        (!('confidence' in m) || (m.confidence is number && m.confidence >= 0 && m.confidence <= 100)) &&
+        (!('explanation' in m) || (m.explanation is string && m.explanation.size() <= 5000)) &&
+        (!('supportingEvidence' in m) || (m.supportingEvidence is list && m.supportingEvidence.size() <= 20)) &&
+        (!('extractedClaims' in m) || (m.extractedClaims is list && m.extractedClaims.size() <= 25)) &&
+        (!('namedEntities' in m) || (m.namedEntities is list && m.namedEntities.size() <= 40)) &&
+        (!('datesFound' in m) || (m.datesFound is list && m.datesFound.size() <= 30)) &&
+        (!('numbersFound' in m) || (m.numbersFound is list && m.numbersFound.size() <= 40)) &&
+        (!('suspiciousPhrases' in m) || (m.suspiciousPhrases is list && m.suspiciousPhrases.size() <= 30)) &&
+        (!('riskIndicators' in m) || (m.riskIndicators is list && m.riskIndicators.size() <= 20)) &&
+        (!('normalizedText' in m) || (m.normalizedText is string && m.normalizedText.size() <= 20000)) &&
+        (!('factCheckBoundary' in m) || (m.factCheckBoundary is string && m.factCheckBoundary.size() <= 1500)) &&
+        (!('aiModel' in m) || (m.aiModel is string && m.aiModel.size() <= 100)) &&
+        (!('analyzedAt' in m) || (m.analyzedAt is string && m.analyzedAt.size() <= 64)) &&
+        (!('publisher' in m) || (m.publisher is string && m.publisher.size() <= 300)) &&
+        (!('author' in m) || (m.author is string && m.author.size() <= 300)) &&
+        (!('publishedDate' in m) || (m.publishedDate is string && m.publishedDate.size() <= 64)) &&
+        (!('articleDescription' in m) || (m.articleDescription is string && m.articleDescription.size() <= 2000));
+    }
+
+    function isValidAnalysisRecord(data, recordId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'contentType',
+          'category',
+          'language',
+          'classification',
+          'wordCount',
+          'punctuationDensity',
+          'claimCount',
+          'inferenceOrigin',
+          'excerpt',
+          'evidenceDisclaimer'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'contentType',
+          'category',
+          'language',
+          'detectedScript',
+          'source',
+          'sourceUrl',
+          'timestamp',
+          'classification',
+          'assessmentLabel',
+          'confidence',
+          'sensationalismIndex',
+          'wordCount',
+          'punctuationDensity',
+          'claimCount',
+          'inferenceOrigin',
+          'excerpt',
+          'englishTranslation',
+          'importantTokens',
+          'preprocessing',
+          'timestamps',
+          'extractionStatus',
+          'evidenceDisclaimer',
+          'aiAnalysis',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id == recordId &&
+        isValidId(data.id) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
+        isValidContentType(data.contentType) &&
+        isValidCategory(data.category) &&
+        isValidLanguage(data.language) &&
+        (!('detectedScript' in data) || (data.detectedScript is string && data.detectedScript.size() <= 100)) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 300)) &&
+        (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 1000)) &&
+        (!('timestamp' in data) || (data.timestamp is string && data.timestamp.size() <= 64)) &&
+        isValidClassification(data.classification) &&
+        (!('assessmentLabel' in data) || isValidAssessmentLabel(data.assessmentLabel)) &&
+        (!('confidence' in data) || data.confidence == null || (data.confidence is number && data.confidence >= 0 && data.confidence <= 100)) &&
+        (!('sensationalismIndex' in data) || data.sensationalismIndex == null || (data.sensationalismIndex is number && data.sensationalismIndex >= 0 && data.sensationalismIndex <= 100)) &&
+        data.wordCount is number && data.wordCount >= 0 && data.wordCount <= 500000 &&
+        data.punctuationDensity is number && data.punctuationDensity >= 0 && data.punctuationDensity <= 100 &&
+        data.claimCount is number && data.claimCount >= 0 && data.claimCount <= 10000 &&
+        isValidInferenceOrigin(data.inferenceOrigin) &&
+        data.excerpt is string && data.excerpt.size() <= 20000 &&
+        (!('englishTranslation' in data) || (data.englishTranslation is string && data.englishTranslation.size() <= 20000)) &&
+        (!('importantTokens' in data) || (
+          data.importantTokens is list &&
+          data.importantTokens.size() <= 50 &&
+          (data.importantTokens.size() == 0 || data.importantTokens[0] is map)
+        )) &&
+        (!('preprocessing' in data) || data.preprocessing is map) &&
+        (!('timestamps' in data) || (
+          data.timestamps is list &&
+          data.timestamps.size() <= 100 &&
+          (data.timestamps.size() == 0 || data.timestamps[0] is map)
+        )) &&
+        (!('extractionStatus' in data) || (data.extractionStatus is string && data.extractionStatus in ['Accessible', 'Partial', 'Blocked', 'Extracted'])) &&
+        data.evidenceDisclaimer is string && data.evidenceDisclaimer.size() >= 1 && data.evidenceDisclaimer.size() <= 1000 &&
+        (!('aiAnalysis' in data) || isValidAiAnalysisMap(data.aiAnalysis)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    match /analysisRecords/{recordId} {
+      allow get: if isSignedIn() &&
+        isValidId(recordId) &&
+        (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+        existing().ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(recordId) &&
+        isValidAnalysisRecord(incoming(), recordId);
+
+      allow update: if isSignedIn() &&
+        isValidId(recordId) &&
+        isValidAnalysisRecord(incoming(), recordId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'category',
+            'notes',
+            'englishTranslation',
+            'excerpt',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'classification',
+            'assessmentLabel',
+            'confidence',
+            'sensationalismIndex',
+            'importantTokens',
+            'evidenceDisclaimer',
+            'inferenceOrigin',
+            'englishTranslation',
+            'aiAnalysis',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(recordId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    match /test/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list, write: if false;
+    }
+  }
+}

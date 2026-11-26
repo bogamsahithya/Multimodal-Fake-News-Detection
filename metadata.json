@@ -1,0 +1,8 @@
+{
+  "name": "Multimodal Fake News Detection & Misinformation Pattern Analysis System",
+  "description": "Academic Data Science, Statistics, and Machine Learning workbench for multimodal fake news detection, statistical inference, misinformation pattern analysis, and Python FastAPI integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

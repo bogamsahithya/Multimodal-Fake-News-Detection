@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "AnalysisRecord": {
+      "title": "AnalysisRecord",
+      "description": "Persisted multimodal misinformation analysis record scoped to an authenticated researcher.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique record identifier.",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the researcher who created this record.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Headline or document title.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Input modality.",
+          "enum": ["url", "video", "image", "screen_recording", "text"]
+        },
+        "category": {
+          "type": "string",
+          "description": "Topical news category.",
+          "enum": ["Politics", "Health", "Finance", "Science & Tech", "Climate", "Entertainment"]
+        },
+        "language": {
+          "type": "string",
+          "description": "Detected or selected news language (11 supported languages).",
+          "enum": [
+            "English",
+            "Telugu",
+            "Hindi",
+            "Tamil",
+            "Kannada",
+            "Malayalam",
+            "Marathi",
+            "Bengali",
+            "Gujarati",
+            "Punjabi",
+            "Urdu"
+          ]
+        },
+        "detectedScript": {
+          "type": "string",
+          "description": "Unicode script family of the analyzed content.",
+          "maxLength": 100
+        },
+        "source": {
+          "type": "string",
+          "description": "Source domain, filename, or attribution string.",
+          "maxLength": 300
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 analysis timestamp.",
+          "maxLength": 64
+        },
+        "classification": {
+          "type": "string",
+          "description": "Multimodal misinformation pattern classification.",
+          "enum": [
+            "Fake Pattern",
+            "Genuine Pattern",
+            "Suspicious Pattern",
+            "Pending ML Inference"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Model confidence percentage (0 to 100) or null if pending."
+        },
+        "sensationalismIndex": {
+          "type": "number",
+          "description": "Linguistic sensationalism score (0 to 100) or null if pending."
+        },
+        "wordCount": {
+          "type": "number",
+          "description": "Analyzed word count."
+        },
+        "punctuationDensity": {
+          "type": "number",
+          "description": "Punctuation density percentage."
+        },
+        "claimCount": {
+          "type": "number",
+          "description": "Number of claims extracted."
+        },
+        "inferenceOrigin": {
+          "type": "string",
+          "description": "Origin distinguishing live AI analysis from sample corpus or client preprocessing.",
+          "enum": [
+            "sample_reference",
+            "gemini_live",
+            "fastapi_live",
+            "client_preprocessed"
+          ]
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Original-language text or extracted transcript/OCR excerpt.",
+          "maxLength": 20000
+        },
+        "englishTranslation": {
+          "type": "string",
+          "description": "Optional English translation of non-English content.",
+          "maxLength": 20000
+        },
+        "importantTokens": {
+          "type": "array",
+          "description": "Top salient linguistic tokens (max 50)."
+        },
+        "preprocessing": {
+          "type": "object",
+          "description": "Compact client/server text preprocessing summary."
+        },
+        "timestamps": {
+          "type": "array",
+          "description": "Timestamped video or screen-recording segments (max 100)."
+        },
+        "extractionStatus": {
+          "type": "string",
+          "description": "Source extraction status.",
+          "enum": ["Accessible", "Partial", "Blocked", "Extracted"]
+        },
+        "evidenceDisclaimer": {
+          "type": "string",
+          "description": "Methodological or factual evidence boundary disclaimer.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Validated HTTP/HTTPS source URL when contentType is url.",
+          "maxLength": 1000
+        },
+        "assessmentLabel": {
+          "type": "string",
+          "description": "Granular AI assessment label returned by Phase 2 analysis.",
+          "enum": ["Likely Genuine", "Likely Misleading", "Likely Fake", "Inconclusive"]
+        },
+        "aiAnalysis": {
+          "type": "object",
+          "description": "Structured Gemini AI analysis details including claims, entities, evidence, risk indicators, normalized text, and verification boundary."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional researcher annotation.",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "contentType",
+        "category",
+        "language",
+        "classification",
+        "wordCount",
+        "punctuationDensity",
+        "claimCount",
+        "inferenceOrigin",
+        "excerpt",
+        "evidenceDisclaimer",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/analysisRecords/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/AnalysisRecord"
+      },
+      "description": "User-owned persistent analysis records stored in Firestore, strictly separated from static sample reference records."
+    }
+  }
+}

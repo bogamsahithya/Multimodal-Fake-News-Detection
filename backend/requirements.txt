@@ -1,0 +1,14 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+httpx>=0.27.0
+beautifulsoup4>=4.12.0
+python-dotenv>=1.0.1
+python-multipart>=0.0.9
+
+
+# Optional: uncomment only when supplying a fine-tuned fake-news classification checkpoint
+# (HF_FAKE_NEWS_MODEL_PATH pointing to a directory with config.json + model weights + classifier head)
+# torch>=2.4.0
+# transformers>=4.45.0
+# safetensors>=0.4.5
